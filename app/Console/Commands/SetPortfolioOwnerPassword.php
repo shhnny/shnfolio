@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 
 use function Laravel\Prompts\password;
 
@@ -57,7 +58,7 @@ class SetPortfolioOwnerPassword extends Command
         $owner->password = $newPassword;
 
         if (! $owner->email_verified_at) {
-            $owner->email_verified_at = now();
+            $owner->email_verified_at = Carbon::now();
         }
 
         $owner->save();
