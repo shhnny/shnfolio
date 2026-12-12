@@ -4,33 +4,127 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
+/**
+ * @phpstan-type ProjectData array{
+ *     title: string,
+ *     description: string,
+ *     category: string,
+ *     year: string,
+ *     role: string,
+ *     tools: list<string>,
+ *     cover_image: string,
+ *     project_url: string|null,
+ *     is_published: bool,
+ *     display_order: int,
+ *     gallery: list<string>
+ * }
+ */
 class PortfolioSeeder extends Seeder
 {
     /**
-     * Seed the portfolio owner and existing projects.
+     * Seed the starter portfolio projects for the existing owner account.
+     *
+     * This is a one-time starter seeder: it does nothing once the owner has
+     * any project, so it never overwrites or duplicates existing content.
+     * The owner account itself is created by `php artisan portfolio:set-password`.
      */
     public function run(): void
     {
-        // Create the portfolio owner if the account does not exist yet.
-        // The temporary random password will be replaced securely later.
-        $user = User::firstOrCreate(
-            ['email' => 'crystalabacajen8@gmail.com'],
-            [
-                'name' => 'Crystal Abacajen',
-                'password' => Str::random(64),
-                'email_verified_at' => now(),
-            ]
-        );
+        $owner = $this->owner();
 
-        // Keep the owner's account name and verified status up to date.
-        $user->update([
-            'name' => 'Crystal Abacajen',
-            'email_verified_at' => $user->email_verified_at ?? now(),
-        ]);
+        if ($owner->projects()->exists()) {
+            $this->command?->info('The owner already has projects. Nothing to seed.');
 
-        $projects = [
+            return;
+        }
+
+        $projects = $this->projects();
+
+        $this->assertImagesExist($projects);
+
+        DB::transaction(function () use ($owner, $projects): void {
+            foreach ($projects as $data) {
+                $project = $owner->projects()->create(Arr::except($data, ['gallery']));
+
+                foreach ($data['gallery'] as $index => $path) {
+                    $project->images()->create([
+                        'image_path' => $path,
+                        'sort_order' => $index + 1,
+                    ]);
+                }
+            }
+        });
+
+        $this->command?->info('Seeded '.count($projects).' portfolio projects.');
+    }
+
+    /**
+     * Find the existing owner account. Seeders never create or change users.
+     */
+    private function owner(): User
+    {
+        $email = config('portfolio.owner.email');
+
+        if (! is_string($email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new RuntimeException('PORTFOLIO_OWNER_EMAIL is missing or is not a valid email address. Check your .env file.');
+        }
+
+        $owner = User::where('email', $email)->first();
+
+        if (! $owner) {
+            throw new RuntimeException('The portfolio owner account does not exist. Run "php artisan portfolio:set-password" first.');
+        }
+
+        return $owner;
+    }
+
+    /**
+     * Stop before touching the database if any referenced image file is missing.
+     *
+     * @param  list<ProjectData>  $projects
+     */
+    private function assertImagesExist(array $projects): void
+    {
+        $missing = [];
+
+        foreach ($projects as $data) {
+            foreach ([$data['cover_image'], ...$data['gallery']] as $path) {
+                if (! Storage::disk('public')->exists($path)) {
+                    $missing[] = $path;
+                }
+            }
+        }
+
+        if ($missing !== []) {
+            throw new RuntimeException("Missing image files in storage/app/public:\n - ".implode("\n - ", $missing));
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function numbered(string $folder, string $prefix, int $count, string $extension): array
+    {
+        $paths = [];
+
+        for ($number = 1; $number <= $count; $number++) {
+            $paths[] = "projects/{$folder}/gallery/{$prefix}{$number}.{$extension}";
+        }
+
+        return $paths;
+    }
+
+    /**
+     * @return list<ProjectData>
+     */
+    private function projects(): array
+    {
+        return [
             [
                 'title' => 'CARA',
                 'description' => "Placed Champion in Techno Fest 2026 CCIS Wide Pitching Competition: An application + IoT Device that analyzes or decodes the emotions of a baby through crying and automates responses to soothe the baby, providing parents with insights and assistance in understanding their baby's needs.",
@@ -42,14 +136,7 @@ class PortfolioSeeder extends Seeder
                 'project_url' => null,
                 'is_published' => true,
                 'display_order' => 1,
-                'gallery' => [
-                    'projects/cara/gallery/cara1.png',
-                    'projects/cara/gallery/cara2.png',
-                    'projects/cara/gallery/cara3.png',
-                    'projects/cara/gallery/cara4.png',
-                    'projects/cara/gallery/cara5.png',
-                    'projects/cara/gallery/cara6.png',
-                ],
+                'gallery' => $this->numbered('cara', 'cara', 6, 'png'),
             ],
             [
                 'title' => 'SMART SHELF',
@@ -62,12 +149,7 @@ class PortfolioSeeder extends Seeder
                 'project_url' => null,
                 'is_published' => true,
                 'display_order' => 2,
-                'gallery' => [
-                    'projects/smart-shelf/gallery/lms1.png',
-                    'projects/smart-shelf/gallery/lms2.png',
-                    'projects/smart-shelf/gallery/lms3.png',
-                    'projects/smart-shelf/gallery/lms4.png',
-                ],
+                'gallery' => $this->numbered('smart-shelf', 'lms', 4, 'png'),
             ],
             [
                 'title' => 'BCWD Website Redesign',
@@ -80,19 +162,7 @@ class PortfolioSeeder extends Seeder
                 'project_url' => null,
                 'is_published' => true,
                 'display_order' => 3,
-                'gallery' => [
-                    'projects/bcwd/gallery/bcwd1.png',
-                    'projects/bcwd/gallery/bcwd2.png',
-                    'projects/bcwd/gallery/bcwd3.png',
-                    'projects/bcwd/gallery/bcwd4.png',
-                    'projects/bcwd/gallery/bcwd5.png',
-                    'projects/bcwd/gallery/bcwd6.png',
-                    'projects/bcwd/gallery/bcwd7.png',
-                    'projects/bcwd/gallery/bcwd8.png',
-                    'projects/bcwd/gallery/bcwd9.png',
-                    'projects/bcwd/gallery/bcwd10.png',
-                    'projects/bcwd/gallery/bcwd11.png',
-                ],
+                'gallery' => $this->numbered('bcwd', 'bcwd', 11, 'png'),
             ],
             [
                 'title' => 'Photoworks',
@@ -105,33 +175,8 @@ class PortfolioSeeder extends Seeder
                 'project_url' => null,
                 'is_published' => true,
                 'display_order' => 4,
-                'gallery' => [
-                    'projects/photoworks/gallery/pj1.jpg',
-                    'projects/photoworks/gallery/pj2.jpg',
-                    'projects/photoworks/gallery/pj3.jpg',
-                    'projects/photoworks/gallery/pj4.jpg',
-                    'projects/photoworks/gallery/pj5.jpg',
-                    'projects/photoworks/gallery/pj6.jpg',
-                ],
+                'gallery' => $this->numbered('photoworks', 'pj', 6, 'jpg'),
             ],
         ];
-
-        foreach ($projects as $projectData) {
-            $gallery = $projectData['gallery'];
-
-            unset($projectData['gallery']);
-
-            $project = $user->projects()->updateOrCreate(
-                ['title' => $projectData['title']],
-                $projectData
-            );
-
-            foreach ($gallery as $index => $imagePath) {
-                $project->images()->updateOrCreate(
-                    ['image_path' => $imagePath],
-                    ['sort_order' => $index + 1]
-                );
-            }
-        }
     }
 }
