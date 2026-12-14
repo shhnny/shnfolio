@@ -5,6 +5,7 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { plugin as formKitPlugin, defaultConfig } from '@formkit/vue';
+import PortfolioLayout from '@/layouts/PortfolioLayout.vue';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -12,8 +13,10 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'Welcome' || name === 'Portfolio':
-                return null;
+            case name === 'Portfolio':
+   		 return PortfolioLayout;
+	    case name === 'Welcome':
+   		 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
