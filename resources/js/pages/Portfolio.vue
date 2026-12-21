@@ -1,37 +1,28 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import type { PortfolioProject } from '@/types/portfolio';
+import type { PortfolioExpertise, PortfolioProject } from '@/types/portfolio';
+
+import Navigation from '@/components/portfolio/Navigation.vue';
+import Hero from '@/components/portfolio/Hero.vue';
+import Work from '@/components/portfolio/Work.vue';
+import About from '@/components/portfolio/About.vue';
+import Expertise from '@/components/portfolio/Expertise.vue';
 
 defineProps<{
     projects: PortfolioProject[];
+    expertises: PortfolioExpertise[];
 }>();
 </script>
 
 <template>
     <Head title="Shnfolio" />
 
-    <main class="p-8">
-        <h1 class="mb-4 text-xl font-semibold">
-            Temporary data check: published projects
-        </h1>
+    <Navigation />
 
-        <ul class="space-y-4">
-            <li
-                v-for="project in projects"
-                :key="project.id"
-                class="flex items-center gap-4"
-            >
-                <img
-                    v-if="project.cover_image"
-                    :src="project.cover_image"
-                    :alt="project.title"
-                    class="h-20 w-20 rounded object-cover"
-                />
-                <span>
-                    {{ project.title }} ({{ project.category }}):
-                    {{ project.images.length }} gallery images
-                </span>
-            </li>
-        </ul>
+    <main>
+        <Hero />
+        <Work :projects="projects" />
+        <About />
+        <Expertise :expertises="expertises" />
     </main>
 </template>

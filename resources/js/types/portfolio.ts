@@ -15,3 +15,19 @@ export type PortfolioProject = {
     cover_image: string | null;
     images: PortfolioImage[];
 };
+
+export type PortfolioExpertise = {
+    id: number;
+    name: string;
+    percentage: number;
+    display_order: number;
+};
+
+export type DashboardExpertise = PortfolioExpertise & {
+    is_published: boolean;
+};
+
+export type DashboardProject = PortfolioProject & {
+    is_published: boolean;
+    display_order: number;
+};

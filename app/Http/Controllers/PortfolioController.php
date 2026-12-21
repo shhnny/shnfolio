@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\PublicExpertiseResource;
 use App\Http\Resources\PublicProjectResource;
 use App\Models\User;
 use Inertia\Inertia;
@@ -16,6 +17,7 @@ class PortfolioController extends Controller
     {
         return Inertia::render('Portfolio', [
             'projects' => $this->publishedProjects(),
+            'expertises' => $this->publishedExpertises(),
         ]);
     }
 
@@ -50,5 +52,31 @@ class PortfolioController extends Controller
             ->get();
 
         return PublicProjectResource::collection($projects)->resolve();
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function publishedExpertises(): array
+    {
+        $email = config('portfolio.owner.email');
+
+        if (! is_string($email) || $email === '') {
+            return [];
+        }
+
+        $owner = User::query()->where('email', $email)->first();
+
+        if (! $owner) {
+            return [];
+        }
+
+        $expertises = $owner->expertises()
+            ->where('is_published', true)
+            ->orderBy('display_order')
+            ->orderBy('id')
+            ->get();
+
+        return PublicExpertiseResource::collection($expertises)->resolve();
     }
 }

@@ -20,7 +20,12 @@ withDefaults(defineProps<Props>(), {
         <AppSidebar />
         <AppContent variant="sidebar" class="min-w-0 overflow-x-clip">
             <AppSidebarHeader :breadcrumbs="breadcrumbs" />
-            <slot />
+
+            <div
+                class="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-10 lg:px-10"
+            >
+                <slot />
+            </div>
         </AppContent>
         <Toaster />
     </AppShell>
