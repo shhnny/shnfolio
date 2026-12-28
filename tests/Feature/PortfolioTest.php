@@ -1,42 +1,9 @@
 
 <?php
 
-use App\Models\Project;
-use App\Models\ProjectImage;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
-
-final class PortfolioTestData
-{
-    public static function project(User $user, array $attributes = []): Project
-    {
-        return Project::query()->create(array_merge([
-            'user_id' => $user->id,
-            'title' => 'Test Project',
-            'description' => 'A test project description.',
-            'category' => 'web',
-            'year' => '2026',
-            'role' => 'Developer',
-            'tools' => ['Vue', 'Laravel'],
-            'cover_image' => 'projects/test/cover.png',
-            'project_url' => 'https://example.test/project',
-            'is_published' => true,
-            'display_order' => 1,
-        ], $attributes));
-    }
-
-    public static function image(
-        Project $project,
-        string $path,
-        int $sortOrder,
-    ): ProjectImage {
-        return ProjectImage::query()->create([
-            'project_id' => $project->id,
-            'image_path' => $path,
-            'sort_order' => $sortOrder,
-        ]);
-    }
-}
+use Tests\Support\PortfolioTestData;
 
 beforeEach(function () {
     config(['portfolio.owner.email' => 'owner@example.test']);
@@ -179,6 +146,8 @@ test('projects are ordered by display order and newest id first when tied', func
 });
 
 test('project data contains only the intended visitor safe fields', function () {
+    config(['portfolio.image_disk' => 'public']);
+
     $project = PortfolioTestData::project($this->owner);
 
     $this->get(route('home'))
@@ -201,6 +170,7 @@ test('project data contains only the intended visitor safe fields', function () 
 });
 
 test('gallery images are returned in sort order with storage urls', function () {
+    config(['portfolio.image_disk' => 'public']);
     $project = PortfolioTestData::project($this->owner);
 
     PortfolioTestData::image(

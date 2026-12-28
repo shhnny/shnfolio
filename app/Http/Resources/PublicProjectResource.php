@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\ProjectImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * The visitor-safe shape of a project for the public portfolio.
@@ -32,7 +33,8 @@ class PublicProjectResource extends JsonResource
             'images' => $this->images
                 ->map(fn (ProjectImage $image): array => [
                     'id' => $image->id,
-                    'url' => asset('storage/'.$image->image_path),
+                    'url' => Storage::disk(config('portfolio.image_disk', 'public'))
+                        ->url($image->image_path),
                 ])
                 ->values()
                 ->all(),
@@ -41,6 +43,8 @@ class PublicProjectResource extends JsonResource
 
     private function storageUrl(?string $path): ?string
     {
-        return $path ? asset('storage/'.$path) : null;
+        return $path
+            ? Storage::disk(config('portfolio.image_disk', 'public'))->url($path)
+            : null;
     }
 }

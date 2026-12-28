@@ -94,7 +94,7 @@ class PortfolioSeeder extends Seeder
 
         foreach ($projects as $data) {
             foreach ([$data['cover_image'], ...$data['gallery']] as $path) {
-                if (! Storage::disk('public')->exists($path)) {
+                if (! Storage::disk(config('portfolio.image_disk', 'public'))->exists($path)) {
                     $missing[] = $path;
                 }
             }

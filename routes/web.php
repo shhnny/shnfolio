@@ -1,14 +1,34 @@
 <?php
 
+use App\Http\Controllers\ContactSubmissionController;
 use App\Http\Controllers\Dashboard\ExpertiseController;
+use App\Http\Controllers\Dashboard\InboxController;
+use App\Http\Controllers\Dashboard\OverviewController;
 use App\Http\Controllers\Dashboard\ProjectController;
+use App\Http\Controllers\GitHubActivityController;
 use App\Http\Controllers\PortfolioController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', PortfolioController::class)->name('home');
+Route::get('/github-activity', GitHubActivityController::class)
+    ->name('github.activity');
+Route::post('/contact', [ContactSubmissionController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('contact.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', OverviewController::class)
+        ->middleware('portfolio.owner')
+        ->name('dashboard');
+
+    Route::middleware('portfolio.owner')
+        ->prefix('dashboard/inbox')
+        ->name('dashboard.inbox.')
+        ->controller(InboxController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::patch('/{contact}/read', 'markAsRead')->name('read');
+        });
 
     // Expertise management
     Route::middleware('portfolio.owner')
@@ -23,7 +43,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('/{expertise}', 'destroy')->name('destroy');
         });
 
-    // Project management
+    // project management
     Route::middleware('portfolio.owner')
         ->prefix('dashboard/projects')
         ->name('dashboard.projects.')

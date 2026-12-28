@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Project;
 use App\Models\ProjectImage;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -20,6 +21,10 @@ class ProjectController extends Controller
 {
     public function index(Request $request): Response
     {
+        $imageDisk = config('portfolio.image_disk', 'public');
+        /** @var FilesystemAdapter $storage */
+        $storage = Storage::disk($imageDisk);
+
         $projects = $request->user()
             ->projects()
             ->with('images')
@@ -36,12 +41,12 @@ class ProjectController extends Controller
                 'tools' => $project->tools ?? [],
                 'project_url' => $project->project_url,
                 'cover_image' => $project->cover_image
-                    ? asset('storage/'.$project->cover_image)
+                    ? $storage->url($project->cover_image)
                     : null,
                 'images' => $project->images
                     ->map(fn (ProjectImage $image): array => [
                         'id' => $image->id,
-                        'url' => asset('storage/'.$image->image_path),
+                        'url' => $storage->url($image->image_path),
                     ])
                     ->values()
                     ->all(),
@@ -264,7 +269,10 @@ class ProjectController extends Controller
     /** @param array<int, string> $newPaths */
     private function storeImage(UploadedFile $image, array &$newPaths): string
     {
-        $path = $image->store('projects', 'public');
+        $path = $image->store(
+            'projects',
+            config('portfolio.image_disk', 'public')
+        );
 
         if (! is_string($path)) {
             throw new RuntimeException('Unable to store the uploaded project image.');
@@ -281,7 +289,7 @@ class ProjectController extends Controller
         $paths = array_values(array_filter($paths));
 
         if ($paths !== []) {
-            Storage::disk('public')->delete($paths);
+            Storage::disk(config('portfolio.image_disk', 'public'))->delete($paths);
         }
     }
 }

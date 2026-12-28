@@ -4,6 +4,7 @@ import {
     BookOpen,
     ChartNoAxesColumnIncreasing,
     FolderGit2,
+    Inbox,
     LayoutGrid,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -21,6 +22,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as inboxIndex } from '@/routes/dashboard/inbox';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -38,6 +40,11 @@ const mainNavItems: NavItem[] = [
         title: 'Expertise',
         href: '/dashboard/expertises',
         icon: ChartNoAxesColumnIncreasing,
+    },
+    {
+        title: 'Inbox',
+        href: inboxIndex(),
+        icon: Inbox,
     },
 ];
 

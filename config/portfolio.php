@@ -17,4 +17,6 @@ return [
         'email' => env('PORTFOLIO_OWNER_EMAIL'),
     ],
 
+    'image_disk' => env('PORTFOLIO_IMAGE_DISK', 'public'),
+
 ];
