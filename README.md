@@ -230,7 +230,7 @@ shnfolio/
 ## Project Links
 
 - **GitHub Repository:** https://github.com/shhnny/shnfolio
-- **Video Demonstration:** [Insert video link here]
+- **Video Demonstration:** [Watch the project demonstration](https://drive.google.com/file/d/1PaEWd351uNltGmHjkB7NIw2ORdDALJqU/view?usp=sharing)
 - **Live Website:** Not yet deployed.
 
 ## Author
